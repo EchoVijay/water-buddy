@@ -16,6 +16,15 @@ DEBUG_REMINDER_MS = 60_000   # 1 minute
 DEBUG_SNOOZE_MS = 15_000     # 15 seconds
 
 
+AVAILABLE_AVATARS = {
+    "Water Drop": "water_drop",
+    "Batman": "batman",
+    "Iron Man": "ironman",
+    "Captain America": "captain_america",
+    "Vecna": "vecna",
+}
+
+
 @dataclass
 class Settings:
     entry_message: str = "\U0001f4a7 Hey Vijay! Did you drink water?"
@@ -25,6 +34,8 @@ class Settings:
     snooze_button_text: str = "Remind Me In {n} Min"
     reminder_interval_min: int = 45
     snooze_interval_min: int = 5
+    avatar: str = "water_drop"
+    avatar_size: int = 180  # pixels (range 120-280)
 
     @property
     def reminder_interval_ms(self) -> int:

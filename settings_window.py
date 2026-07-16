@@ -8,27 +8,46 @@ from typing import Callable
 
 import customtkinter as ctk
 
-from settings import Settings, save_settings
+from settings import Settings, save_settings, AVAILABLE_AVATARS
 
 
-class SettingsWindow(ctk.CTkToplevel):
+class SettingsWindow(tk.Toplevel):
     """Settings dialog for customizing Water Buddy."""
 
-    def __init__(self, master: tk.Tk, settings: Settings, on_apply: Callable[[], None]) -> None:
+    def __init__(self, master: tk.Tk, settings: Settings, on_apply: Callable[[], None], on_close: Callable[[], None] | None = None) -> None:
         super().__init__(master)
         self.settings = settings
         self.on_apply = on_apply
+        self.on_close = on_close or (lambda: self.master.destroy())
 
         self.title("Water Buddy Settings")
-        self.geometry("480x520")
+        self.geometry("480x750")
         self.resizable(False, False)
         self.attributes("-topmost", True)
-        self.grab_set()
+        self.configure(bg="#f0f0f0")
+        self.protocol("WM_DELETE_WINDOW", self.destroy)
 
         self._build_ui()
 
     def _build_ui(self) -> None:
         pad = {"padx": 16, "pady": (8, 0)}
+
+        # --- Avatar Section ---
+        ctk.CTkLabel(self, text="Avatar", font=("Consolas", 15, "bold")).pack(**pad, anchor="w")
+
+        # Reverse lookup: folder name -> display name
+        current_display = next(
+            (k for k, v in AVAILABLE_AVATARS.items() if v == self.settings.avatar),
+            "Water Drop",
+        )
+        self.avatar_var = tk.StringVar(value=current_display)
+        avatar_dropdown = ctk.CTkOptionMenu(
+            self,
+            variable=self.avatar_var,
+            values=list(AVAILABLE_AVATARS.keys()),
+            width=250,
+        )
+        avatar_dropdown.pack(padx=16, pady=6, anchor="w")
 
         # --- Messages Section ---
         ctk.CTkLabel(self, text="Messages", font=("Consolas", 15, "bold")).pack(**pad, anchor="w")
@@ -77,6 +96,27 @@ class SettingsWindow(ctk.CTkToplevel):
         self.snooze_min.insert(0, str(self.settings.snooze_interval_min))
         self.snooze_min.grid(row=1, column=1, padx=10, pady=(8, 0))
 
+        # --- Size Section ---
+        ctk.CTkLabel(self, text="Avatar Size", font=("Consolas", 15, "bold")).pack(padx=16, pady=(8, 0), anchor="w")
+
+        size_frame = ctk.CTkFrame(self, fg_color="transparent")
+        size_frame.pack(padx=16, pady=6, fill="x")
+
+        self.size_var = tk.IntVar(value=self.settings.avatar_size)
+        ctk.CTkLabel(size_frame, text="Size (120-280):").grid(row=0, column=0, sticky="w")
+        self.size_slider = ctk.CTkSlider(size_frame, from_=120, to=280, variable=self.size_var, width=200)
+        self.size_slider.grid(row=0, column=1, padx=10)
+        self.size_label = ctk.CTkLabel(size_frame, text=str(self.settings.avatar_size))
+        self.size_label.grid(row=0, column=2)
+        self.size_var.trace_add("write", lambda *_: self.size_label.configure(text=str(self.size_var.get())))
+
+        # --- Close Permanently ---
+        self.close_var = tk.BooleanVar(value=False)
+        ctk.CTkCheckBox(
+            self, text="Close app permanently (stop reminders)",
+            variable=self.close_var,
+        ).pack(padx=16, pady=(12, 0), anchor="w")
+
         # --- Action Buttons ---
         btn_frame = ctk.CTkFrame(self, fg_color="transparent")
         btn_frame.pack(pady=20)
@@ -120,7 +160,13 @@ class SettingsWindow(ctk.CTkToplevel):
             snooze_button_text=self.snooze_btn_text.get() or self.settings.snooze_button_text,
             reminder_interval_min=reminder_min,
             snooze_interval_min=snooze_min,
+            avatar=AVAILABLE_AVATARS.get(self.avatar_var.get(), self.settings.avatar),
+            avatar_size=self.size_var.get(),
         )
 
         save_settings(new_settings)
-        self.on_apply()
+
+        if self.close_var.get():
+            self.on_close()
+        else:
+            self.on_apply()

@@ -16,7 +16,7 @@ class DesktopPetUI:
     BUBBLE_BORDER = "#3b2f2f"
     TEXT_COLOR = "#2d2525"
 
-    WINDOW_WIDTH = 360
+    WINDOW_WIDTH = 420
     WINDOW_HEIGHT = 360
     PET_AREA_HEIGHT = 220
 

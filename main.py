@@ -49,6 +49,8 @@ class AppController:
             root=self.root,
             image_label=self.ui.image_label,
             assets_dir=Path(__file__).resolve().parent / "assets",
+            avatar=self.settings.avatar,
+            size=self.settings.avatar_size,
         )
         self.reminders = ReminderManager(
             self.root,
@@ -203,15 +205,35 @@ class AppController:
             self.move_after_id = None
 
     def handle_settings_clicked(self) -> None:
-        SettingsWindow(self.root, self.settings, self._restart_app)
+        win = SettingsWindow(self.root, self.settings, self._restart_app, self._close_app)
+        win.protocol("WM_DELETE_WINDOW", lambda: self._close_settings(win))
+
+    def _close_settings(self, win) -> None:
+        win.destroy()
+        # Force re-position after a short delay to counter any geometry reset
+        self.root.after(50, lambda: self.ui.set_position(self.x, self.y))
 
     def _restart_app(self) -> None:
         self.root.destroy()
         os.execv(sys.executable, [sys.executable] + sys.argv)
 
+    def _close_app(self) -> None:
+        """Close permanently — no restart."""
+        self.root.destroy()
+        sys.exit(0)
+
 
 if __name__ == "__main__":
-    from settings import DEBUG
+    from settings import DEBUG, SETTINGS_FILE
     if DEBUG:
         print("[DEBUG MODE] Reminder: 1 min | Snooze: 15 sec")
-    AppController().run()
+
+    first_run = not SETTINGS_FILE.exists()
+    app = AppController()
+
+    if first_run:
+        # Show settings on first launch so user can configure
+        print("First run detected — opening settings for initial setup...")
+        app.root.after(300, app.handle_settings_clicked)
+
+    app.run()
