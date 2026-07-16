@@ -24,6 +24,7 @@ class DesktopPetUI:
         self.root = root
         self.on_yes: Callable[[], None] | None = None
         self.on_snooze: Callable[[], None] | None = None
+        self.on_settings: Callable[[], None] | None = None
 
         self._configure_window()
         self._build_layout()
@@ -97,6 +98,19 @@ class DesktopPetUI:
         )
         self.snooze_button.grid(row=0, column=1, padx=5)
 
+        self.settings_button = ctk.CTkButton(
+            self.button_frame,
+            text="\u2699",
+            width=36,
+            height=30,
+            corner_radius=0,
+            fg_color="#e0e0e0",
+            hover_color="#c0c0c0",
+            text_color="#333333",
+            command=self._handle_settings,
+        )
+        self.settings_button.grid(row=0, column=2, padx=5)
+
         self.image_label = tk.Label(
             self.container,
             bg=self.TRANSPARENT_COLOR,
@@ -115,13 +129,19 @@ class DesktopPetUI:
         if self.on_snooze is not None:
             self.on_snooze()
 
+    def _handle_settings(self) -> None:
+        if self.on_settings is not None:
+            self.on_settings()
+
     def set_button_handlers(
         self,
         on_yes: Callable[[], None],
         on_snooze: Callable[[], None],
+        on_settings: Callable[[], None] | None = None,
     ) -> None:
         self.on_yes = on_yes
         self.on_snooze = on_snooze
+        self.on_settings = on_settings
 
     def show(self) -> None:
         self.root.deiconify()
@@ -146,20 +166,24 @@ class DesktopPetUI:
     def window_height(self) -> int:
         return self.WINDOW_HEIGHT
 
-    def show_question(self) -> None:
-        self.set_message("💧 Hey Vijay! Did you drink water?")
+    def show_question(self, message: str = "\U0001f4a7 Hey Vijay! Did you drink water?") -> None:
+        self.set_message(message)
         self.show_buttons()
         self.show_bubble()
 
-    def show_good_job(self) -> None:
-        self.set_message("✨ Good job!")
+    def show_good_job(self, message: str = "\u2728 Good job!") -> None:
+        self.set_message(message)
         self.hide_buttons()
         self.show_bubble()
 
-    def show_come_back(self) -> None:
-        self.set_message("😤 Fine... I'll come back.")
+    def show_come_back(self, message: str = "\U0001f624 Fine... I'll come back.") -> None:
+        self.set_message(message)
         self.hide_buttons()
         self.show_bubble()
+
+    def update_button_labels(self, yes_text: str, snooze_text: str) -> None:
+        self.yes_button.configure(text=yes_text)
+        self.snooze_button.configure(text=snooze_text)
 
     def set_message(self, message: str) -> None:
         self.message_label.configure(text=message)

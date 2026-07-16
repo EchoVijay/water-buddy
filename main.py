@@ -2,7 +2,8 @@
  
 from __future__ import annotations
 
-
+import os
+import sys
 from enum import Enum, auto
 from pathlib import Path
 import tkinter as tk
@@ -11,6 +12,8 @@ import customtkinter as ctk
 
 from animations import AnimationManager
 from reminder import ReminderManager
+from settings import Settings, load_settings
+from settings_window import SettingsWindow
 from ui import DesktopPetUI
 
 
@@ -36,6 +39,8 @@ class AppController:
     def __init__(self) -> None:
         ctk.set_appearance_mode("light")
 
+        self.settings = load_settings()
+
         self.root = tk.Tk()
         self.root.title("Water Buddy")
 
@@ -45,7 +50,12 @@ class AppController:
             image_label=self.ui.image_label,
             assets_dir=Path(__file__).resolve().parent / "assets",
         )
-        self.reminders = ReminderManager(self.root, self.handle_reminder)
+        self.reminders = ReminderManager(
+            self.root,
+            self.handle_reminder,
+            reminder_interval_ms=self.settings.reminder_interval_ms,
+            snooze_interval_ms=self.settings.snooze_interval_ms,
+        )
 
         self.state = PetState.HIDDEN
         self.x = 0
@@ -53,9 +63,14 @@ class AppController:
         self.target_x = 0
         self.move_after_id: str | None = None
 
+        self.ui.update_button_labels(
+            self.settings.yes_button_text,
+            self.settings.formatted_snooze_button,
+        )
         self.ui.set_button_handlers(
             on_yes=self.handle_yes_clicked,
             on_snooze=self.handle_snooze_clicked,
+            on_settings=self.handle_settings_clicked,
         )
 
     def run(self) -> None:
@@ -118,7 +133,7 @@ class AppController:
         self.animations.set_idle()
 
         self.transition_to(PetState.ASKING)
-        self.ui.show_question()
+        self.ui.show_question(self.settings.entry_message)
 
     def handle_yes_clicked(self) -> None:
         if self.state is not PetState.ASKING:
@@ -126,7 +141,7 @@ class AppController:
 
         self.transition_to(PetState.HAPPY)
         self.animations.set_happy()
-        self.ui.show_good_job()
+        self.ui.show_good_job(self.settings.yes_message)
 
         # Start next 45-minute reminder
         self.reminders.start_initial_timer()
@@ -142,7 +157,7 @@ class AppController:
 
         self.transition_to(PetState.ANGRY)
         self.animations.set_angry()
-        self.ui.show_come_back()
+        self.ui.show_come_back(self.settings.snooze_message)
 
         self.reminders.start_snooze_timer()
 
@@ -187,6 +202,16 @@ class AppController:
             self.root.after_cancel(self.move_after_id)
             self.move_after_id = None
 
+    def handle_settings_clicked(self) -> None:
+        SettingsWindow(self.root, self.settings, self._restart_app)
+
+    def _restart_app(self) -> None:
+        self.root.destroy()
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+
 
 if __name__ == "__main__":
+    from settings import DEBUG
+    if DEBUG:
+        print("[DEBUG MODE] Reminder: 1 min | Snooze: 15 sec")
     AppController().run()
